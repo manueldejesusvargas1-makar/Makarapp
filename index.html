@@ -171,7 +171,7 @@ body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-
 <div id="mainApp" style="display:none">
   <div class="header">
     <div class="logo">MAKAR<span>Sistema de Control</span></div>
-    <div class="user-badge"><div class="live-dot"></div><span id="userLabel">...</span></div>
+    <div class="user-badge" id="userBadge" style="cursor:pointer" title="Cambiar de usuario"><div class="live-dot"></div><span id="userLabel">...</span><span id="salirTxt" style="margin-left:6px;opacity:.7;font-size:11px">⏏ Salir</span></div>
   </div>
   <div id="statusBar" class="status-bar loading">
     <div class="sdot"></div><span id="statusMsg">Conectando...</span>
@@ -319,6 +319,17 @@ function nowTime() { return new Date().toLocaleTimeString('es-GT', {hour:'2-digi
 // LOGIN
 // ═══════════════════════════════════════════════
 function initLogin() {
+  document.getElementById('userBadge').addEventListener('click', function(){
+    if (confirm('¿Cerrar sesión en este celular?')) { lsSet('makar_role', null); location.reload(); }
+  });
+  var saved = lsGet('makar_role');
+  if (saved && PINS[saved]) {
+    currentRole = saved;
+    isOwner = (saved === 'manuel');
+    curBarb = isOwner ? 'Carlos' : (saved === 'carlos' ? 'Carlos' : 'Edward');
+    enterApp();
+    return;
+  }
   document.getElementById('rbtn-manuel').addEventListener('click', function(){ selectRole('manuel', this); });
   document.getElementById('rbtn-carlos').addEventListener('click', function(){ selectRole('carlos', this); });
   document.getElementById('rbtn-edward').addEventListener('click', function(){ selectRole('edward', this); });
@@ -370,6 +381,7 @@ function checkPin() {
     isOwner = (currentRole === 'manuel');
     if (!isOwner) curBarb = (currentRole === 'carlos' ? 'Carlos' : 'Edward');
     else curBarb = 'Carlos';
+    lsSet('makar_role', currentRole);
     enterApp();
   } else {
     document.getElementById('pinDisplay').textContent = '✕ ✕ ✕ ✕';
