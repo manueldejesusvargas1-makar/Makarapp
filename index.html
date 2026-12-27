@@ -1060,6 +1060,7 @@ function syncOwnerData() {
       lsSet('makar_cierres', cierresCache);
       renderHistCierres();
     });
+    mesSuscribirFijos();
   }
   if (migrado || (!localG.length && !localC.length)) { migrado = true; lsSet('makar_cloud_ok', true); subscribe(); return; }
   var batch = db.batch();
@@ -1191,6 +1192,33 @@ function mesGuardarFijos() {
   };
   lsSet('makar_fijos', all);
   renderMes();
+  mesSubirFijos(mesRef || mesActual(), all[mesRef || mesActual()]);
+}
+// Gastos fijos en la nube (config/fijos): se ven igual en celular y laptop
+var mesFijosTimer = null;
+function mesSubirFijos(mes, vals) {
+  clearTimeout(mesFijosTimer);
+  mesFijosTimer = setTimeout(function(){
+    var meses = {}; meses[mes] = vals;
+    db.collection('config').doc('fijos').set({meses: meses}, {merge: true})
+      .catch(function(){ showToast('⚠ Gastos fijos solo en este equipo (revisa las reglas de Firebase)'); });
+  }, 700);
+}
+function mesSuscribirFijos() {
+  db.collection('config').doc('fijos').onSnapshot(function(d){
+    if (!d.exists) {
+      var loc = lsGet('makar_fijos');
+      if (loc && Object.keys(loc).length) db.collection('config').doc('fijos').set({meses: loc}).catch(function(){});
+      return;
+    }
+    var m = (d.data() || {}).meses;
+    if (!m || typeof m !== 'object') return;
+    lsSet('makar_fijos', m);
+    var a = document.activeElement;
+    var escribiendo = a && (a.id === 'inFijoAlq' || a.id === 'inFijoIns' || a.id === 'inFijoOtr');
+    if (!escribiendo) mesCargarFijos();
+    renderMes();
+  });
 }
 function cierreNeto(c) {
   if (typeof c.neto === 'number') return c.neto;
